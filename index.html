@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexusLink Card</title>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f6fa;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      max-width: 420px;
+      margin: auto;
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .position {
+      color: #777;
+      margin-bottom: 20px;
+    }
+    .item {
+      margin-bottom: 12px;
+    }
+    .item a {
+      color: #0066ff;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <h1>Φόρτωση...</h1>
+</div>
+
+<script>
+  // 🔥 ΒΑΛΕ ΤΑ ΔΙΚΑ ΣΟΥ ΑΠΟ FIREBASE CONSOLE
+  const firebaseConfig = {
+    apiKey: "AIzaSyDb-1jUnJyvJ-zfqW2wsOL8icMasBE86BQ",
+    authDomain: "nexuslink-card.firebaseapp.com",
+    projectId: "nexuslink-card",
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  // Πάρε cardId από URL
+  const parts = window.location.pathname.split("/");
+  const cardId = parts[parts.length - 1];
+
+  if (!cardId) {
+    document.getElementById("card").innerHTML = "<p>Δεν βρέθηκε κάρτα</p>";
+  } else {
+    db.collection("public_cards").doc(cardId).get().then(doc => {
+      if (!doc.exists) {
+        document.getElementById("card").innerHTML = "<p>Η κάρτα δεν υπάρχει</p>";
+        return;
+      }
+
+      const data = doc.data();
+      document.getElementById("card").innerHTML = `
+        <h1>${data.contactInfo.name}</h1>
+        <div class="position">${data.contactInfo.position} – ${data.contactInfo.company}</div>
+
+        <div class="item">📧 <a href="mailto:${data.contactInfo.email}">${data.contactInfo.email}</a></div>
+        <div class="item">📞 <a href="tel:${data.contactInfo.phone}">${data.contactInfo.phone}</a></div>
+        <div class="item">🌐 <a href="https://${data.contactInfo.website}" target="_blank">${data.contactInfo.website}</a></div>
+
+        ${data.socialLinks.facebook ? `<div class="item">Facebook: <a href="https://${data.socialLinks.facebook}" target="_blank">${data.socialLinks.facebook}</a></div>` : ""}
+        ${data.socialLinks.instagram ? `<div class="item">Instagram: <a href="https://${data.socialLinks.instagram}" target="_blank">${data.socialLinks.instagram}</a></div>` : ""}
+        ${data.socialLinks.twitter ? `<div class="item">X: <a href="https://${data.socialLinks.twitter}" target="_blank">${data.socialLinks.twitter}</a></div>` : ""}
+      `;
+    });
+  }
+</script>
+
+</body>
+</html>
