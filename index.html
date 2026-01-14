@@ -3,88 +3,165 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NexusLink Card</title>
 
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <title>NexusLink Card</title>
+  <meta name="description" content="Ψηφιακή επαγγελματική κάρτα NexusLink" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="NexusLink Digital Card" />
+  <meta property="og:description" content="Δες τα στοιχεία επικοινωνίας ψηφιακά" />
+  <meta property="og:type" content="website" />
 
   <style>
     body {
-      font-family: Arial, sans-serif;
-      background: #f5f6fa;
       margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    .container {
+      max-width: 420px;
+      margin: 0 auto;
       padding: 20px;
     }
+
     .card {
-      max-width: 420px;
-      margin: auto;
       background: white;
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
     }
+
     h1 {
       margin: 0;
       font-size: 22px;
     }
-    .position {
-      color: #777;
-      margin-bottom: 20px;
+
+    .subtitle {
+      color: #555;
+      margin-top: 6px;
+      font-size: 15px;
     }
-    .item {
-      margin-bottom: 12px;
+
+    .section {
+      margin-top: 18px;
+      font-size: 15px;
+      line-height: 1.6;
     }
-    .item a {
-      color: #0066ff;
+
+    .actions {
+      margin-top: 22px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .btn {
       text-decoration: none;
+      padding: 14px;
+      border-radius: 10px;
+      text-align: center;
+      font-weight: 600;
+      background: #0b5cff;
+      color: white;
+    }
+
+    .btn.secondary {
+      background: #eceff3;
+      color: #222;
+    }
+
+    .footer {
+      margin-top: 18px;
+      font-size: 12px;
+      text-align: center;
+      color: #777;
+    }
+
+    .error {
+      text-align: center;
+      padding: 40px 20px;
     }
   </style>
 </head>
 <body>
 
-<div class="card" id="card">
-  <h1>Φόρτωση...</h1>
+<div class="container">
+  <div id="content" class="card">
+    <p>Φόρτωση κάρτας...</p>
+  </div>
+
+  <div class="footer">
+    Powered by NexusLink
+  </div>
 </div>
 
-<script>
-  // 🔥 ΒΑΛΕ ΤΑ ΔΙΚΑ ΣΟΥ ΑΠΟ FIREBASE CONSOLE
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, doc, getDoc, increment, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
   const firebaseConfig = {
     apiKey: "AIzaSyDb-1jUnJyvJ-zfqW2wsOL8icMasBE86BQ",
     authDomain: "nexuslink-card.firebaseapp.com",
     projectId: "nexuslink-card",
   };
 
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.firestore();
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
 
-  // Πάρε cardId από URL
-  const parts = window.location.pathname.split("/");
-  const cardId = parts[parts.length - 1];
+  const content = document.getElementById("content");
+  const pathParts = window.location.pathname.split("/");
+  const cardId = pathParts[pathParts.length - 1];
 
   if (!cardId) {
-    document.getElementById("card").innerHTML = "<p>Δεν βρέθηκε κάρτα</p>";
-  } else {
-    db.collection("public_cards").doc(cardId).get().then(doc => {
-      if (!doc.exists) {
-        document.getElementById("card").innerHTML = "<p>Η κάρτα δεν υπάρχει</p>";
-        return;
-      }
+    content.innerHTML = errorView("Μη έγκυρο link");
+    throw new Error("No card ID");
+  }
 
-      const data = doc.data();
-      document.getElementById("card").innerHTML = `
-        <h1>${data.contactInfo.name}</h1>
-        <div class="position">${data.contactInfo.position} – ${data.contactInfo.company}</div>
+  const ref = doc(db, "public_cards", cardId);
+  const snap = await getDoc(ref);
 
-        <div class="item">📧 <a href="mailto:${data.contactInfo.email}">${data.contactInfo.email}</a></div>
-        <div class="item">📞 <a href="tel:${data.contactInfo.phone}">${data.contactInfo.phone}</a></div>
-        <div class="item">🌐 <a href="https://${data.contactInfo.website}" target="_blank">${data.contactInfo.website}</a></div>
+  if (!snap.exists()) {
+    content.innerHTML = errorView("Η κάρτα δεν βρέθηκε");
+    throw new Error("Card not found");
+  }
 
-        ${data.socialLinks.facebook ? `<div class="item">Facebook: <a href="https://${data.socialLinks.facebook}" target="_blank">${data.socialLinks.facebook}</a></div>` : ""}
-        ${data.socialLinks.instagram ? `<div class="item">Instagram: <a href="https://${data.socialLinks.instagram}" target="_blank">${data.socialLinks.instagram}</a></div>` : ""}
-        ${data.socialLinks.twitter ? `<div class="item">X: <a href="https://${data.socialLinks.twitter}" target="_blank">${data.socialLinks.twitter}</a></div>` : ""}
-      `;
-    });
+  const data = snap.data();
+
+  // 🔥 Scan counter (προαιρετικό – ενεργοποίησέ το όταν θες)
+  // await updateDoc(ref, { scans: increment(1) });
+
+  content.innerHTML = `
+    <h1>${data.contactInfo?.name || ""}</h1>
+    <div class="subtitle">${data.contactInfo?.position || ""} – ${data.contactInfo?.company || ""}</div>
+
+    <div class="section">
+      ${data.contactInfo?.email ? `📧 <a href="mailto:${data.contactInfo.email}">${data.contactInfo.email}</a><br>` : ""}
+      ${data.contactInfo?.phone ? `📞 <a href="tel:${data.contactInfo.phone}">${data.contactInfo.phone}</a><br>` : ""}
+      ${data.contactInfo?.website ? `🌐 <a href="https://${data.contactInfo.website}" target="_blank">${data.contactInfo.website}</a>` : ""}
+    </div>
+
+    <div class="actions">
+      ${data.contactInfo?.phone ? `<a class="btn" href="tel:${data.contactInfo.phone}">Κλήση</a>` : ""}
+      ${data.contactInfo?.email ? `<a class="btn" href="mailto:${data.contactInfo.email}">Email</a>` : ""}
+      ${data.contactInfo?.website ? `<a class="btn secondary" href="https://${data.contactInfo.website}" target="_blank">Ιστοσελίδα</a>` : ""}
+    </div>
+
+    <div class="section">
+      ${data.socialLinks?.facebook ? `Facebook: <a href="https://${data.socialLinks.facebook}" target="_blank">${data.socialLinks.facebook}</a><br>` : ""}
+      ${data.socialLinks?.instagram ? `Instagram: <a href="https://${data.socialLinks.instagram}" target="_blank">${data.socialLinks.instagram}</a><br>` : ""}
+      ${data.socialLinks?.twitter ? `X: <a href="https://${data.socialLinks.twitter}" target="_blank">${data.socialLinks.twitter}</a>` : ""}
+    </div>
+  `;
+
+  function errorView(message) {
+    return `
+      <div class="error">
+        <h2>${message}</h2>
+        <p>Το link δεν είναι διαθέσιμο.</p>
+      </div>
+    `;
   }
 </script>
 
